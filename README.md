@@ -29,3 +29,7 @@ Four pooled small RNA libraries (5 dpi, 3 biological replicates pooled per condi
 ### 4. Expression Normalization (Planned: RPM)
 * **Method:** Reads Per Million (RPM).
 * **Rationale:** Mature miRNAs share a uniform length (~21 nt), eliminating the need for gene-length corrections (such as TPM/FPKM). Because each library represents a single pooled sample per condition without independent biological replicates, statistical differential expression tools (e.g., `DESeq2`) are not applicable. RPM normalizes for differences in sequencing depth across libraries.
+
+### 4. Expression Normalization & Fold Change (`scripts/05_normalize_rpm.sh` & `06_fold_change.sh`)
+* **Normalization (RPM):** Raw counts were normalized to Reads Per Million using total host reads per sample, as mature miRNAs have uniform length (~21 nt) and each condition represents a single pooled library ($n = 1$).
+* **Filtering & $\log_2 \text{FC}$:** Retained miRNAs with $\ge 100$ raw reads in at least one sample and calculated $\log_2$ Fold Change relative to the mock control (`SRR36790982`) with a $+1$ RPM pseudocount.
