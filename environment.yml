@@ -1,14 +1,22 @@
 name: srna_env
+
 channels:
   - conda-forge
   - bioconda
   - defaults
+
 dependencies:
-  - pandas
-  - biopython
+  - python=3.10
+
+  # Bioinformatics tools
+  - fastqc
   - fastp
   - bowtie
-  - fastqc
+  - samtools
   - sra-tools
-  - python=3.10
-prefix: /home/belbute/miniconda3/envs/srna_env
+
+  # Python packages
+  - pandas
+  - biopython
+  - seaborn
+  - matplotlib
