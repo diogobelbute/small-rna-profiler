@@ -1,23 +1,116 @@
-**Small RNA-seq Profiling: Viral vs. Host miRNA Expression**  
-Bioinformatic workflow to separate virus-derived small interfering RNAs (vsiRNAs) from host microRNAs (miRNAs) and quantify expression profiles in *Nicotiana benthamiana* under single and mixed viral infections (BioProject: `PRJNA1401704`, Materatski et al., 2026).  
-**Experimental Design**  
-Four pooled small RNA libraries (5 dpi, 3 biological replicates pooled per condition, n = 1 library/condition):  
-- **SRR36790982**: Mock-inoculated control  
-- **SRR36790983**: Single infection with *Alphanecrovirus tessellati* (`HQ651834.1`)  
-- **SRR36790984**: Single infection with *Alphanecrovirus oleae* (`DQ083996.1`)  
-- **SRR36790985**: Mixed infection (*A. tessellati* + *A. oleae*)  
-**Pipeline & Methodological Decisions**  
-**1. Viral Filtering & Host Read Separation (**`scripts/01_...` **\&** `02_...`**)**  
-- **Tool:** `Bowtie` (v1)  
-- **Parameters:** `-v 1` (allows up to 1 mismatch to account for viral quasispecies/sequencing errors), `--un` (exports unaligned reads as host-derived small RNAs).  
-- **Rationale:** Separating viral reads first prevents vsiRNAs from cross-mapping to host references and quantifies viral load per sample.  
-**2. Mature miRNA Alignment (**`scripts/03_bowtie_mirnas.sh`**)**  
-- **Reference Preparation:** Converted Uracil (`U`) to Thymine (`T`) in `mirbase_mature.fa` because sequencing reads are in DNA format and Bowtie treats `U`/`T` differences as mismatches. Appended `MIMAT` accession IDs to sequence headers (`sub(/ /, "_")`) to prevent duplicate sequence names from breaking downstream SAMtools indexing.  
-- **Tool:** `Bowtie`  
-- **Parameters:** `-v 1` (allows 1 mismatch for conserved plant miRNA isoforms across species), `--norc` (aligns strictly to the forward strand, as mature miRNAs are strand-specific), `-S` (outputs in SAM format).  
-**3. Quantification & Matrix Construction (**`scripts/04_quantify_mirnas.sh`**)**  
-- **Tool:** `SAMtools` (`sort`, `index`, `idxstats`)  
-- **Rationale:** Standard, reproducible tool for extracting exact mapped read counts per reference sequence without arbitrary filtering parameters. Individual sample counts were merged into a single expression matrix (`results/mirnas/mirna_matrix.tsv`).  
-**4. Expression Normalization & Fold Change (**`scripts/05_normalize_rpm.sh` **\&** `06_fold_change.sh`**)**  
-- **Normalization (RPM):** Raw counts were normalized to Reads Per Million using total host reads per sample, as mature miRNAs have uniform length (\~21 nt) and each condition represents a single pooled library (n = 1).  
-- **Filtering & \log_2 \text{FC}:** Retained miRNAs with \ge 100 raw reads in at least one sample and calculated \log_2 Fold Change relative to the mock control (`SRR36790982`) with a +1 RPM pseudocount.  
+# Small RNA-seq Profiling: Viral vs Host miRNA Expression
+
+Bioinformatic workflow for profiling virus-derived small interfering RNAs (vsiRNAs) and host microRNAs (miRNAs) from small RNA-seq libraries of *Nicotiana benthamiana* infected with *Alphanecrovirus tessellati* and *Alphanecrovirus oleae*.
+
+**BioProject:** PRJNA1401704
+
+---
+
+## Experimental Design
+
+Small RNA libraries were generated from leaf tissue collected at 5 days post-inoculation (dpi). Each condition consists of three biological replicates pooled into a single sequencing library.
+
+| SRA accession | Condition |
+|--------------|-----------|
+| SRR36790982 | Mock-inoculated control |
+| SRR36790983 | *A. tessellati* (HQ651834.1) |
+| SRR36790984 | *A. oleae* (DQ083996.1) |
+| SRR36790985 | Mixed infection (*A. tessellati* + *A. oleae*) |
+
+---
+
+## Workflow
+
+### Quality Control and Trimming
+
+Raw reads are assessed with FastQC and filtered with fastp. Reads shorter than 18 nt or longer than 30 nt are discarded to retain the expected size range of plant small RNAs.
+
+### Viral Filtering
+
+Reads are aligned against a combined viral reference containing:
+
+- *Alphanecrovirus tessellati* (HQ651834.1)
+- *Alphanecrovirus oleae* (DQ083996.1)
+
+Bowtie v1 is used with `-v 1` to allow a single mismatch, accommodating sequencing errors and viral sequence variation. Unmapped reads are retained as host-derived small RNAs for downstream miRNA profiling.
+
+### miRNA Mapping
+
+Host-derived reads are aligned against mature miRNA sequences from miRBase using Bowtie v1 (`-v 1 --norc`).
+
+Before index construction:
+
+- Uracil (U) is converted to thymine (T) to match DNA-formatted sequencing reads.
+- MIMAT accession identifiers are appended to sequence headers to ensure unique reference names.
+
+### Expression Analysis
+
+Mapped reads are quantified using SAMtools and merged into a single expression matrix.
+
+Expression levels are normalized as Reads Per Million (RPM) using the total number of host-derived reads per sample. miRNAs with at least 100 reads in one sample are retained, and log₂ fold changes are calculated relative to the mock control.
+
+### Visualization
+
+A heatmap of Solanaceae miRNAs (*Nicotiana*, *Solanum lycopersicum* and *S. tuberosum*) is generated from the filtered log₂ fold-change matrix.
+
+---
+
+## Installation
+
+Create the analysis environment:
+
+```bash
+conda env create -f environment.yml
+conda activate srna_env
+```
+
+Prepare the reference files:
+
+```bash
+bash scripts/setup_references.sh
+```
+
+---
+
+## Input Data
+
+The workflow expects the following FASTQ files in `data/raw/`:
+
+```text
+SRR36790982.fastq
+SRR36790983.fastq
+SRR36790984.fastq
+SRR36790985.fastq
+```
+
+Raw sequencing data are available through BioProject **PRJNA1401704**.
+
+---
+
+## Running the Pipeline
+
+```bash
+bash scripts/run_pipeline.sh
+```
+
+---
+
+## Main Outputs
+
+```text
+results/
+├── fastqc/
+├── bowtie/
+└── mirnas/
+    ├── mirna_matrix.tsv
+    ├── mirna_matrix_rpm.tsv
+    ├── mirna_filtered_log2fc.tsv
+    ├── mirna_log2fc_heatmap_solanaceae.png
+    └── mirna_log2fc_heatmap_solanaceae.pdf
+```
+
+---
+
+## Notes
+
+Since each treatment is represented by a single pooled library (*n* = 1), the analysis is intended to describe expression patterns and fold changes rather than perform formal differential expression testing.
