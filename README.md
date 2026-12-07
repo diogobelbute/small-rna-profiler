@@ -1,5 +1,7 @@
 # Small RNA-seq Profiling: Viral vs Host miRNA Expression
 
+DOI: [https://doi.org/10.5281/zenodo.24630993](https://doi.org/10.5281/zenodo.24930993)
+
 Bioinformatic workflow for profiling virus-derived small interfering RNAs (vsiRNAs) and host microRNAs (miRNAs) from small RNA-seq libraries of *Nicotiana benthamiana* infected with *Alphanecrovirus tessellati* and *Alphanecrovirus oleae*.
 
 **BioProject:** PRJNA1401704
@@ -114,3 +116,11 @@ results/
 ## Notes
 
 Since each treatment is represented by a single pooled library (*n* = 1), the analysis is intended to describe expression patterns and fold changes rather than perform formal differential expression testing.
+
+## Citation
+
+If you use this workflow, please cite:
+
+> Belbute, D. (2026). Small RNA-seq Profiling: Viral vs Host miRNA Expression (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24930993
+
+Citation details for the associated manuscript will be added upon publication.
